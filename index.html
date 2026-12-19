@@ -1,22 +1,61 @@
-🚚 يلا وصلني
-خدمات التوصيل والنقل في بابل والمسيب
 
-أهلاً وسهلاً بيك ❤️
-
-اختار الخدمة
-🍔 توصيل الطعام
-🛍️ توصيل الأغراض
-🚗 طلب سيارة
-📦 نقل البضائع
-بيانات الزبون
-الاسم الكامل
- 
-رقم الهاتف
- 
-عنوانك
- 
-مكان التوصيل
- 
-تفاصيل الطلب
-
- إرسال الطلب
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>يلا وصلني</title>
+<style>
+body{font-family:Arial;background:#f1f4f7;padding:15px}
+main{max-width:480px;margin:auto;background:white;padding:20px;border-radius:15px}
+h1{text-align:center;color:#e87916}
+button,input,textarea{font-size:17px;border-radius:10px}
+.services{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.service{padding:16px;background:white;border:2px solid #ddd}
+.active{border-color:#e87916;background:#fff0dc}
+input,textarea{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border:1px solid #ccc}
+.submit{width:100%;padding:16px;background:#e87916;color:white;border:0;margin-top:12px}
+#result{display:none;padding:15px;background:#e5f7e8;margin-top:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>🚚 يلا وصلني</h1>
+<p>خدمات التوصيل والنقل في بابل والمسيب</p>
+<p>أهلاً وسهلاً بيك ❤️</p>
+<h3>اختار الخدمة</h3>
+<div class="services">
+<button class="service" onclick="choose(this,'توصيل الطعام')">🍔 توصيل الطعام</button>
+<button class="service" onclick="choose(this,'توصيل الأغراض')">🛍️ توصيل الأغراض</button>
+<button class="service" onclick="choose(this,'طلب سيارة')">🚗 طلب سيارة</button>
+<button class="service" onclick="choose(this,'نقل البضائع')">📦 نقل البضائع</button>
+</div>
+<h3>بيانات الزبون</h3>
+<input id="name" placeholder="الاسم الكامل">
+<input id="phone" placeholder="رقم الهاتف">
+<input id="address" placeholder="عنوانك">
+<input id="destination" placeholder="مكان التوصيل">
+<textarea id="details" placeholder="تفاصيل الطلب"></textarea>
+<button type="button" class="submit" onclick="sendOrder()">إرسال الطلب</button>
+<div id="result"></div>
+</main>
+<script>
+let service='';
+function choose(button,name){
+service=name;
+document.querySelectorAll('.service').forEach(x=>x.classList.remove('active'));
+button.classList.add('active');
+}
+function sendOrder(){
+let name=document.getElementById('name').value.trim();
+let phone=document.getElementById('phone').value.trim();
+let address=document.getElementById('address').value.trim();
+if(!service){alert('اختار الخدمة أولاً');return;}
+if(!name||!phone||!address){alert('اكتب الاسم ورقم الهاتف والعنوان');return;}
+document.getElementById('result').style.display='block';
+document.getElementById('result').innerHTML='✅ تم تجهيز طلبك يا '+name+' ❤️<br>الخدمة: '+service+'<br>رقم الهاتف: '+phone+'<br>العنوان: '+address;
+}
+</script>
+</main>
+</body>
+</html>
