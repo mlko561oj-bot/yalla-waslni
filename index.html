@@ -57,6 +57,23 @@ document.getElementById('result').innerHTML='✅ تم تجهيز طلبك يا '
 }
 </script>
 </main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-analytics.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDBhKVSC1RE8eKt2JtOKKe1Kmgo49eNL0",
+  authDomain: "yalla-waslni.firebaseapp.com",
+  projectId: "yalla-waslni",
+  storageBucket: "yalla-waslni.firebasestorage.app",
+  messagingSenderId: "841473129185",
+  appId: "1:841473129185:web:bfa6d8b1bd48bf24be95a0",
+  measurementId: "G-RMZZ83ZXTT"
+};
+
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+</script>
 </body>
 </html>
 <script type="module">
