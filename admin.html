@@ -4,47 +4,112 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>إدارة يلا وصلني</title>
+<title>لوحة إدارة يلا وصلني</title>
+
 <style>
-body{font-family:Arial;background:#f1f4f7;padding:20px}
-main{max-width:500px;margin:auto;background:white;padding:20px;border-radius:15px}
-input,button{width:100%;padding:13px;margin:8px 0;box-sizing:border-box}
-button{background:#087b48;color:white;border:0;border-radius:8px}
-.item{padding:12px;border-bottom:1px solid #ddd}
+body {
+  font-family: Arial;
+  background: #f1f4f7;
+  padding: 15px;
+}
+main {
+  max-width: 500px;
+  margin: auto;
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+}
+h2,h3 {
+  text-align: center;
+  color: #087b48;
+}
+input,button {
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0;
+  box-sizing: border-box;
+  border-radius: 8px;
+}
+input {
+  border: 1px solid #ccc;
+}
+button {
+  background: #087b48;
+  color: white;
+  border: none;
+  font-size: 16px;
+}
+.item {
+  background: #f1f4f7;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+#message {
+  text-align: center;
+  color: #b00020;
+}
 </style>
 </head>
+
 <body>
 <main>
-<h2>🚚 إدارة يلا وصلني</h2>
+
+<h2>🚚 يلا وصلني</h2>
+<h3>لوحة تحكم الإدارة</h3>
+
 <div id="login">
-<input id="email" type="email" placeholder="البريد الإلكتروني">
-<input id="password" type="password" placeholder="كلمة المرور">
-<button id="loginBtn">دخول الإدارة</button>
-<p id="message"></p>
+  <input id="email" type="email"
+  placeholder="البريد الإلكتروني">
+
+  <input id="password" type="password"
+  placeholder="كلمة المرور">
+
+  <button id="loginBtn">دخول الإدارة</button>
+  <p id="message"></p>
 </div>
+
 <div id="panel" hidden>
-<h3>طلبات الزبائن</h3>
-<button id="refresh">تحديث الطلبات</button>
-<div id="orders">جاري التحميل...</div>
-<button id="logout">تسجيل الخروج</button>
+  <h3>📦 طلبات الزبائن</h3>
+
+  <button id="refresh">تحديث الطلبات</button>
+
+  <div id="orders">جاري تحميل الطلبات...</div>
+
+  <button id="logout">تسجيل الخروج</button>
 </div>
+
 </main>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
-from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-import { getFirestore, collection, getDocs }
-from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
-// ضع إعدادات مشروع Firebase هنا
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+import {
+  getFirestore,
+  collectionGroup,
+  getDocs
+}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
 const firebaseConfig = {
-  apiKey: "ضع_API_KEY",
+  apiKey: "AIzaSyDBhKVSC1RE8eKt2JtOKKe1Kmgo49eNLH0",
   authDomain: "yalla-waslni.firebaseapp.com",
   projectId: "yalla-waslni",
   storageBucket: "yalla-waslni.firebasestorage.app",
   messagingSenderId: "841473129185",
-  appId: "ضع_APP_ID"
+  appId: "1:841473129185:web:043936c4c29a64cbbe95a0",
+  measurementId: "G-FQQV3R0YB9"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -54,47 +119,86 @@ const db = getFirestore(app);
 const login = document.getElementById("login");
 const panel = document.getElementById("panel");
 const message = document.getElementById("message");
+const area = document.getElementById("orders");
 
 onAuthStateChanged(auth, user => {
   login.hidden = !!user;
   panel.hidden = !user;
-  if(user) loadOrders();
+
+  if (user) {
+    loadOrders();
+  }
 });
 
 document.getElementById("loginBtn").onclick = async () => {
+  message.textContent = "جاري الدخول...";
+
   try {
     await signInWithEmailAndPassword(
       auth,
       document.getElementById("email").value,
       document.getElementById("password").value
     );
-    message.textContent = "تم تسجيل الدخول";
-  } catch(e) {
-    message.textContent = "تعذر الدخول: " + e.message;
+
+    message.textContent = "تم تسجيل الدخول بنجاح";
+
+  } catch (error) {
+    message.textContent = "خطأ في الدخول: " + error.message;
   }
 };
 
 async function loadOrders() {
-  const area = document.getElementById("orders");
+
   area.textContent = "جاري تحميل الطلبات...";
+
   try {
-    const snap = await getDocs(collection(db, "orders"));
+
+    const result = await getDocs(
+      collectionGroup(db, "orders")
+    );
+
     area.innerHTML = "";
-    snap.forEach(doc => {
-      const data = doc.data();
+
+    if (result.empty) {
+      area.textContent = "لا توجد طلبات";
+      return;
+    }
+
+    result.forEach(document => {
+
+      const data = document.data();
+
       const item = document.createElement("div");
       item.className = "item";
-      item.textContent = JSON.stringify(data);
+
+      const title = document.createElement("h3");
+      title.textContent = "📦 طلب جديد";
+
+      const details = document.createElement("pre");
+      details.style.whiteSpace = "pre-wrap";
+      details.textContent = JSON.stringify(data, null, 2);
+
+      item.appendChild(title);
+      item.appendChild(details);
+
       area.appendChild(item);
+
     });
-    if(snap.empty) area.textContent = "لا توجد طلبات بعد";
-  } catch(e) {
-    area.textContent = "خطأ بتحميل الطلبات: " + e.message;
+
+  } catch (error) {
+
+    area.textContent =
+      "تعذر تحميل الطلبات: " + error.message;
+
   }
 }
 
 document.getElementById("refresh").onclick = loadOrders;
-document.getElementById("logout").onclick = () => signOut(auth);
+
+document.getElementById("logout").onclick = async () => {
+  await signOut(auth);
+};
+
 </script>
 </body>
 </html>
