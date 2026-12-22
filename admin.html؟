@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة يلا وصلني</title>
+<style>
+body{font-family:Arial;background:#f1f4f7;padding:20px}
+main{max-width:500px;margin:auto;background:white;padding:20px;border-radius:15px}
+input,button{width:100%;padding:13px;margin:8px 0;box-sizing:border-box}
+button{background:#087b48;color:white;border:0;border-radius:8px}
+.item{padding:12px;border-bottom:1px solid #ddd}
+</style>
+</head>
+<body>
+<main>
+<h2>🚚 إدارة يلا وصلني</h2>
+<div id="login">
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+<button id="loginBtn">دخول الإدارة</button>
+<p id="message"></p>
+</div>
+<div id="panel" hidden>
+<h3>طلبات الزبائن</h3>
+<button id="refresh">تحديث الطلبات</button>
+<div id="orders">جاري التحميل...</div>
+<button id="logout">تسجيل الخروج</button>
+</div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
+from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+import { getFirestore, collection, getDocs }
+from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+// ضع إعدادات مشروع Firebase هنا
+const firebaseConfig = {
+  apiKey: "ضع_API_KEY",
+  authDomain: "yalla-waslni.firebaseapp.com",
+  projectId: "yalla-waslni",
+  storageBucket: "yalla-waslni.firebasestorage.app",
+  messagingSenderId: "841473129185",
+  appId: "ضع_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const login = document.getElementById("login");
+const panel = document.getElementById("panel");
+const message = document.getElementById("message");
+
+onAuthStateChanged(auth, user => {
+  login.hidden = !!user;
+  panel.hidden = !user;
+  if(user) loadOrders();
+});
+
+document.getElementById("loginBtn").onclick = async () => {
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      document.getElementById("email").value,
+      document.getElementById("password").value
+    );
+    message.textContent = "تم تسجيل الدخول";
+  } catch(e) {
+    message.textContent = "تعذر الدخول: " + e.message;
+  }
+};
+
+async function loadOrders() {
+  const area = document.getElementById("orders");
+  area.textContent = "جاري تحميل الطلبات...";
+  try {
+    const snap = await getDocs(collection(db, "orders"));
+    area.innerHTML = "";
+    snap.forEach(doc => {
+      const data = doc.data();
+      const item = document.createElement("div");
+      item.className = "item";
+      item.textContent = JSON.stringify(data);
+      area.appendChild(item);
+    });
+    if(snap.empty) area.textContent = "لا توجد طلبات بعد";
+  } catch(e) {
+    area.textContent = "خطأ بتحميل الطلبات: " + e.message;
+  }
+}
+
+document.getElementById("refresh").onclick = loadOrders;
+document.getElementById("logout").onclick = () => signOut(auth);
+</script>
+</body>
+</html>
