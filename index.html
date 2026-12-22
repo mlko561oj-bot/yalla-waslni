@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>يلا وصلني</title>
-
 <style>
 body {
   font-family: Arial;
@@ -65,154 +64,102 @@ input,textarea {
 }
 </style>
 </head>
-
 <body>
 <main>
-
 <h1>🚚 يلا وصلني</h1>
 <p>خدمات التوصيل والنقل في بابل والمسيب</p>
 <p>أهلاً وسهلاً بيك ❤️</p>
-
 <h3>اختار الخدمة</h3>
-
 <div class="services">
 <button type="button" class="service" data-service="توصيل الطعام">🍔 توصيل الطعام</button>
 <button type="button" class="service" data-service="توصيل الأغراض">🛍️ توصيل الأغراض</button>
 <button type="button" class="service" data-service="طلب سيارة">🚗 طلب سيارة</button>
 <button type="button" class="service" data-service="نقل البضائع">📦 نقل البضائع</button>
 </div>
-
 <h3>بيانات الزبون</h3>
-
 <input id="name" placeholder="الاسم الكامل">
 <input id="phone" placeholder="رقم الهاتف" type="tel">
 <input id="address" placeholder="عنوانك">
 <input id="destination" placeholder="مكان التوصيل">
 <textarea id="details" placeholder="تفاصيل الطلب"></textarea>
-
-<button type="button" class="submit" id="sendBtn">
-إرسال الطلب
-</button>
-
+<button type="button" class="submit" id="sendBtn">إرسال الطلب</button>
 <div id="result"></div>
-
 </main>
 
 <script type="module">
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-
 import {
-  getFirestore,
-  collection,
-  addDoc,
-  serverTimestamp
+ getFirestore,
+ collection,
+ addDoc,
+ serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDBhKVSC1RE8eKt2JtOKKe1Kmgo49eNL0",
-  authDomain: "yalla-waslni.firebaseapp.com",
-  projectId: "yalla-waslni",
-  storageBucket: "yalla-waslni.firebasestorage.app",
-  messagingSenderId: "841473129185",
-  appId: "1:841473129185:web:bfa6d8b1bd48bf24be95a0",
-  measurementId: "G-RMZZ83ZXTT"
+ apiKey: "AIzaSyDBhKVSC1RE8eKt2JtOKKe1Kmgo49eNLH0",
+ authDomain: "yalla-waslni.firebaseapp.com",
+ projectId: "yalla-waslni",
+ storageBucket: "yalla-waslni.firebasestorage.app",
+ messagingSenderId: "841473129185",
+ appId: "1:841473129185:web:bfa6d8b1bd48bf24be95a0"
 };
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 let service = "";
-
 const buttons = document.querySelectorAll(".service");
 
 buttons.forEach(button => {
-  button.addEventListener("click", () => {
-    service = button.dataset.service;
-
-    buttons.forEach(b => b.classList.remove("active"));
-    button.classList.add("active");
-  });
+ button.addEventListener("click", () => {
+  service = button.dataset.service;
+  buttons.forEach(b => b.classList.remove("active"));
+  button.classList.add("active");
+ });
 });
 
 document.getElementById("sendBtn").addEventListener("click", async () => {
+ const name = document.getElementById("name").value.trim();
+ const phone = document.getElementById("phone").value.trim();
+ const address = document.getElementById("address").value.trim();
+ const destination = document.getElementById("destination").value.trim();
+ const details = document.getElementById("details").value.trim();
+ const result = document.getElementById("result");
+ const sendBtn = document.getElementById("sendBtn");
 
-  const name = document.getElementById("name").value.trim();
-  const phone = document.getElementById("phone").value.trim();
-  const address = document.getElementById("address").value.trim();
-  const destination = document.getElementById("destination").value.trim();
-  const details = document.getElementById("details").value.trim();
+ if (!service) {
+  alert("اختار الخدمة أولاً");
+  return;
+ }
+ if (!name || !phone || !address) {
+  alert("اكتب الاسم ورقم الهاتف والعنوان");
+  return;
+ }
 
-  const result = document.getElementById("result");
-  const sendBtn = document.getElementById("sendBtn");
+ sendBtn.disabled = true;
+ sendBtn.textContent = "جاري إرسال الطلب...";
 
-  if (!service) {
-    alert("اختار الخدمة أولاً");
-    return;
-  }
-
-  if (!name || !phone || !address) {
-    alert("اكتب الاسم ورقم الهاتف والعنوان");
-    return;
-  }
-
-  sendBtn.disabled = true;
-  sendBtn.textContent = "جاري إرسال الطلب...";
-
-  try {
-
-    await addDoc(collection(db, "orders"), {
-      name: name,
-      phone: phone,
-      address: address,
-      destination: destination,
-      details: details,
-      service: service,
-      createdAt: serverTimestamp()
-    });
-
-    result.style.display = "block";
-    result.textContent = "✅ تم إرسال طلبك بنجاح يا " + name + " ❤️";
-
-    sendBtn.textContent = "تم إرسال الطلب";
-
-  } catch (error) {
-
-    console.error(error);
-
-    result.style.display = "block";
-    result.textContent = "❌ لم يتم إرسال الطلب. تأكد من اتصال الإنترنت وقواعد Firebase.";
-
-    sendBtn.disabled = false;
-    sendBtn.textContent = "إعادة إرسال الطلب";
-
-  }
-
+ try {
+  await addDoc(collection(db, "orders"), {
+   name,
+   phone,
+   address,
+   destination,
+   details,
+   service,
+   createdAt: serverTimestamp()
+  });
+  result.style.display = "block";
+  result.textContent = "✅ تم إرسال طلبك بنجاح يا " + name + " ❤️";
+  sendBtn.textContent = "تم إرسال الطلب";
+ } catch (error) {
+  console.error(error);
+  result.style.display = "block";
+  result.textContent = "❌ لم يتم إرسال الطلب. تأكد من الإنترنت وقواعد Firebase.";
+  sendBtn.disabled = false;
+  sendBtn.textContent = "إعادة إرسال الطلب";
+ }
 });
-
-</script>
-<script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
-
-  // Your web app's Firebase configuration
-  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-  const firebaseConfig = {
-    apiKey: "AIzaSyDBhKVSC1RE8eKt2JtOKKe1Kmgo49eNLH0",
-    authDomain: "yalla-waslni.firebaseapp.com",
-    projectId: "yalla-waslni",
-    storageBucket: "yalla-waslni.firebasestorage.app",
-    messagingSenderId: "841473129185",
-    appId: "1:841473129185:web:bfa6d8b1bd48bf24be95a0",
-    measurementId: "G-RMZZ83ZXTT"
-  };
-
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-  const analytics = getAnalytics(app);
 </script>
 </body>
 </html>
