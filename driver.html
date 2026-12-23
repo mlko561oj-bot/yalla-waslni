@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -5,13 +6,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>يلا وصلني - السائق</title>
 <style>
-body{font-family:Arial;background:#f1f4f7;padding:15px}
-main{max-width:480px;margin:auto;background:white;padding:20px;border-radius:14px}
+*{box-sizing:border-box}
+body{font-family:Arial;background:#f1f4f7;padding:12px;margin:0}
+main{max-width:520px;margin:auto;background:white;padding:18px;border-radius:14px}
 h2{text-align:center;color:#087b48}
-input,button{width:100%;padding:13px;margin:8px 0;box-sizing:border-box;border-radius:8px}
+input,button{width:100%;padding:13px;margin:8px 0;border-radius:8px;font-size:16px}
 input{border:1px solid #ccc}
-button{background:#087b48;color:white;border:0;font-size:16px}
+button{background:#087b48;color:white;border:0}
+button:disabled{opacity:.5}
 #result{padding:14px;margin-top:12px;border-radius:8px;white-space:pre-wrap}
+.order{border:1px solid #ddd;border-radius:12px;padding:13px;margin:14px 0;background:#fafafa;line-height:1.9}
+.order h3{color:#087b48}
+.accept{background:#e87916;font-weight:bold}
+.small{font-size:13px;color:#666}
 </style>
 </head>
 <body>
@@ -28,6 +35,13 @@ button{background:#087b48;color:white;border:0;font-size:16px}
 <div id="dashboard" hidden>
 <h3>حالة حساب السائق</h3>
 <div id="result"></div>
+
+<div id="ordersArea" hidden>
+<h3>📦 الطلبات الجديدة</h3>
+<button id="refreshOrders">تحديث الطلبات</button>
+<div id="ordersList"></div>
+</div>
+
 <button id="refresh">تحديث الحالة</button>
 <button id="logout">تسجيل الخروج</button>
 </div>
@@ -38,11 +52,13 @@ import {initializeApp}
 from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 
 import {
-getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut
+getAuth,signInWithEmailAndPassword,
+onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
-getFirestore,collection,query,where,getDocs
+getFirestore,collection,query,where,getDocs,
+doc,getDoc,updateDoc,serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig={
@@ -61,10 +77,13 @@ const db=getFirestore(app);
 const login=document.getElementById("login");
 const dashboard=document.getElementById("dashboard");
 const result=document.getElementById("result");
+const ordersArea=document.getElementById("ordersArea");
+const ordersList=document.getElementById("ordersList");
 
 async function checkDriver(user){
 login.hidden=true;
 dashboard.hidden=false;
+ordersArea.hidden=true;
 result.textContent="جاري التحقق من موافقة الإدارة...";
 
 try{
@@ -75,22 +94,136 @@ where("uid","==",user.uid)
 const snap=await getDocs(q);
 
 if(snap.empty){
-result.textContent="لم يتم العثور على طلب تسجيل السائق. راجع الإدارة.";
+result.textContent="لم يتم العثور على حساب السائق. راجع الإدارة.";
 return;
 }
 
 const data=snap.docs[0].data();
 
-if(data.status==="مقبول"){
-result.textContent="✅ تمت الموافقة على حسابك.\nأهلاً بك في يلا وصلني.";
-}else if(data.status==="مرفوض"){
-result.textContent="❌ تم رفض طلب تسجيلك.\nيرجى مراجعة الإدارة.";
-}else{
-result.textContent="⏳ طلبك قيد المراجعة.\nانتظر موافقة الإدارة.";
+if(data.status==="مرفوض"){
+result.textContent="❌ تم رفض طلب تسجيلك. راجع الإدارة.";
+return;
 }
 
+if(data.status!=="مقبول"){
+result.textContent="⏳ حسابك قيد المراجعة. انتظر موافقة الإدارة.";
+return;
+}
+
+const approvedSnap=await getDoc(
+doc(db,"approvedDrivers",user.uid)
+);
+
+if(!approvedSnap.exists() ||
+approvedSnap.data().active!==true){
+result.textContent="حسابك مقبول، لكن صلاحية استقبال الطلبات لم تُفعّل بعد. راجع الإدارة.";
+return;
+}
+
+result.textContent="✅ تمت الموافقة على حسابك.\nأهلاً بك في يلا وصلني.";
+ordersArea.hidden=false;
+await loadOrders();
+
 }catch(error){
-result.textContent="تعذر التحقق من الحالة:\n"+error.message;
+result.textContent="تعذر التحقق:\n"+error.message;
+}
+}
+
+async function loadOrders(){
+ordersList.textContent="جاري تحميل الطلبات...";
+
+try{
+const q=query(
+collection(db,"orders"),
+where("status","==","طلب جديد")
+);
+
+const snap=await getDocs(q);
+ordersList.innerHTML="";
+
+if(snap.empty){
+ordersList.textContent="لا توجد طلبات جديدة حالياً.";
+return;
+}
+
+snap.forEach(orderDoc=>{
+const d=orderDoc.data();
+
+const card=document.createElement("div");
+card.className="order";
+
+function line(label,value){
+const p=document.createElement("p");
+p.textContent=label+": "+(value ?? "غير محدد");
+card.appendChild(p);
+}
+
+const title=document.createElement("h3");
+title.textContent="📦 طلب جديد";
+card.appendChild(title);
+
+line("رقم الطلب",orderDoc.id);
+line("اسم الزبون",d.name);
+line("رقم الهاتف",d.phone);
+line("الخدمة",d.service);
+line("الاستلام",`${d.fromGovernorate||""} - ${d.fromDistrict||""} - ${d.fromArea||""}`);
+line("التوصيل",`${d.toGovernorate||""} - ${d.toDistrict||""} - ${d.toArea||""}`);
+line("المسافة",d.distanceKm==null?"غير محددة":Number(d.distanceKm).toFixed(2)+" كم");
+line("الأجرة",d.fare==null?"تحدد لاحقاً":Number(d.fare).toLocaleString("en-US")+" دينار");
+line("الدفع",d.payment);
+line("التفاصيل",d.details);
+
+function mapLink(label,point){
+if(!point || typeof point.lat!=="number" ||
+typeof point.lng!=="number")return;
+
+const a=document.createElement("a");
+a.textContent="📍 فتح موقع "+label+" على الخريطة";
+a.href="https://www.google.com/maps?q="+point.lat+","+point.lng;
+a.target="_blank";
+a.rel="noopener";
+card.appendChild(a);
+}
+
+mapLink("الاستلام",d.fromLocation);
+const gap=document.createElement("p");
+gap.textContent="";
+card.appendChild(gap);
+mapLink("التوصيل",d.toLocation);
+
+const btn=document.createElement("button");
+btn.className="accept";
+btn.textContent="قبول الطلب";
+
+btn.onclick=async()=>{
+if(!confirm("متأكد تريد قبول هذا الطلب؟"))return;
+
+btn.disabled=true;
+btn.textContent="جاري قبول الطلب...";
+
+try{
+await updateDoc(orderDoc.ref,{
+status:"قيد التنفيذ",
+acceptedBy:auth.currentUser.uid,
+acceptedAt:serverTimestamp()
+});
+
+alert("✅ تم قبول الطلب بنجاح");
+await loadOrders();
+
+}catch(error){
+alert("لم يتم قبول الطلب. ربما قبله سائق آخر.\n"+error.message);
+btn.disabled=false;
+btn.textContent="قبول الطلب";
+}
+};
+
+card.appendChild(btn);
+ordersList.appendChild(card);
+});
+
+}catch(error){
+ordersList.textContent="تعذر تحميل الطلبات:\n"+error.message;
 }
 }
 
@@ -118,6 +251,8 @@ alert("تعذر الدخول: "+error.message);
 document.getElementById("refresh").onclick=()=>{
 if(auth.currentUser)checkDriver(auth.currentUser);
 };
+
+document.getElementById("refreshOrders").onclick=loadOrders;
 
 document.getElementById("logout").onclick=()=>signOut(auth);
 </script>
