@@ -4,63 +4,34 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تسجيل السائق - يلا وصلني</title>
+<title>يلا وصلني - السائق</title>
 <style>
 body{font-family:Arial;background:#f1f4f7;padding:15px}
-main{max-width:480px;margin:auto;background:white;padding:20px;border-radius:15px}
+main{max-width:480px;margin:auto;background:white;padding:20px;border-radius:14px}
 h2{text-align:center;color:#087b48}
-input,select,button{width:100%;padding:13px;margin:8px 0;box-sizing:border-box;border-radius:8px}
-input,select{border:1px solid #ccc}
-button{background:#087b48;color:white;border:0;font-size:17px}
-#message{white-space:pre-wrap}
+input,button{width:100%;padding:13px;margin:8px 0;box-sizing:border-box;border-radius:8px}
+input{border:1px solid #ccc}
+button{background:#087b48;color:white;border:0;font-size:16px}
+#result{padding:14px;margin-top:12px;border-radius:8px;white-space:pre-wrap}
 </style>
 </head>
 <body>
 <main>
-<h2>🚚 تسجيل سائق جديد</h2>
+<h2>🚚 يلا وصلني</h2>
+<h3>دخول السائق</h3>
 
-<form id="driverForm">
-<input id="name" placeholder="الاسم الكامل" required>
-<input id="phone" type="tel" placeholder="رقم الهاتف" required>
+<div id="login">
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+<button id="loginBtn">دخول</button>
+</div>
 
-<select id="nationality" required>
-<option value="">اختار الجنسية</option>
-<option>عراقي</option>
-<option>أخرى</option>
-</select>
-
-<select id="governorate" required>
-<option value="">اختار المحافظة</option>
-<option>بغداد</option>
-<option>نينوى</option>
-<option>البصرة</option>
-<option>أربيل</option>
-<option>النجف</option>
-<option>كربلاء</option>
-<option>السليمانية</option>
-<option>دهوك</option>
-<option>الأنبار</option>
-<option>ديالى</option>
-<option>كركوك</option>
-<option>واسط</option>
-<option>بابل</option>
-<option>القادسية</option>
-<option>ذي قار</option>
-<option>ميسان</option>
-<option>المثنى</option>
-<option>صلاح الدين</option>
-</select>
-
-<input id="address" placeholder="القضاء والمنطقة" required>
-<input id="residenceNumber" placeholder="رقم بطاقة السكن (اختياري)">
-
-<input id="email" type="email" placeholder="البريد الإلكتروني" required>
-<input id="password" type="password" minlength="6" placeholder="كلمة المرور (6 أحرف على الأقل)" required>
-
-<button type="submit">إرسال طلب التسجيل</button>
-</form>
-
-<p id="message"></p>
+<div id="dashboard" hidden>
+<h3>حالة حساب السائق</h3>
+<div id="result"></div>
+<button id="refresh">تحديث الحالة</button>
+<button id="logout">تسجيل الخروج</button>
+</div>
 </main>
 
 <script type="module">
@@ -68,14 +39,14 @@ import {initializeApp}
 from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 
 import {
-getAuth,createUserWithEmailAndPassword
+getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
-getFirestore,collection,addDoc,serverTimestamp
+getFirestore,doc,getDoc
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-const firebaseConfig = {
+const firebaseConfig={
 apiKey:"AIzaSyDBhKVSC1RE8eKt2JtOKKe1Kmgo49eNLH0",
 authDomain:"yalla-waslni.firebaseapp.com",
 projectId:"yalla-waslni",
@@ -88,49 +59,66 @@ const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 
-document.getElementById("driverForm").addEventListener("submit",async e=>{
-e.preventDefault();
+const login=document.getElementById("login");
+const dashboard=document.getElementById("dashboard");
+const result=document.getElementById("result");
 
-const message=document.getElementById("message");
-const button=e.target.querySelector("button");
-button.disabled=true;
-message.textContent="جاري إرسال طلب التسجيل...";
-
-let userCreated=false;
+async function checkDriver(user){
+login.hidden=true;
+dashboard.hidden=false;
+result.textContent="جاري التحقق من موافقة الإدارة...";
 
 try{
-const name=document.getElementById("name").value.trim();
-const phone=document.getElementById("phone").value.trim();
-const nationality=document.getElementById("nationality").value;
-const governorate=document.getElementById("governorate").value;
-const address=document.getElementById("address").value.trim();
-const residenceNumber=document.getElementById("residenceNumber").value.trim();
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
+const ref=doc(db,"drivers",user.uid);
+const snap=await getDoc(ref);
 
-const credential=await createUserWithEmailAndPassword(auth,email,password);
-userCreated=true;
+if(!snap.exists()){
+result.textContent="لم يتم العثور على طلب تسجيل السائق.";
+return;
+}
 
-await addDoc(collection(db,"drivers"),{
-uid:credential.user.uid,
-name,phone,nationality,governorate,address,
-residenceNumber,
-email,
-status:"بانتظار موافقة الإدارة",
-createdAt:serverTimestamp()
-});
+const data=snap.data();
 
-message.textContent="تم إرسال طلب التسجيل بنجاح ❤️ حسابك بانتظار موافقة الإدارة.";
-e.target.reset();
+if(data.status==="مقبول"){
+result.textContent="✅ تمت الموافقة على حسابك.\nأهلاً بك في يلا وصلني.\nيمكنك الآن الدخول إلى حسابك.";
+}else if(data.status==="مرفوض"){
+result.textContent="❌ تم رفض طلب تسجيلك.\nيرجى مراجعة الإدارة.";
+}else{
+result.textContent="⏳ طلبك قيد المراجعة.\nانتظر موافقة الإدارة قبل بدء العمل.";
+}
 
 }catch(error){
-message.textContent=userCreated
-?"تم إنشاء الحساب لكن تعذر حفظ طلب التسجيل. تواصل مع الإدارة ولا تعاود التسجيل بنفس البريد حالياً."
-:"تعذر التسجيل: "+error.message;
-}finally{
-button.disabled=false;
+result.textContent="تعذر التحقق من الحالة:\n"+error.message;
+}
+}
+
+onAuthStateChanged(auth,user=>{
+if(user){
+checkDriver(user);
+}else{
+login.hidden=false;
+dashboard.hidden=true;
 }
 });
+
+document.getElementById("loginBtn").onclick=async()=>{
+try{
+result.textContent="";
+await signInWithEmailAndPassword(
+auth,
+document.getElementById("email").value.trim(),
+document.getElementById("password").value
+);
+}catch(error){
+alert("تعذر الدخول: "+error.message);
+}
+};
+
+document.getElementById("refresh").onclick=()=>{
+if(auth.currentUser)checkDriver(auth.currentUser);
+};
+
+document.getElementById("logout").onclick=()=>signOut(auth);
 </script>
 </body>
 </html>
