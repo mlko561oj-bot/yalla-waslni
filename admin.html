@@ -7,14 +7,15 @@
 <title>إدارة يلا وصلني</title>
 <style>
 body{font-family:Arial;background:#f1f4f7;padding:15px}
-main{max-width:500px;margin:auto;background:white;padding:20px;border-radius:15px}
+main{max-width:550px;margin:auto;background:white;padding:20px;border-radius:15px}
 h2,h3{text-align:center;color:#087b48}
-input,button{width:100%;padding:13px;margin:8px 0;box-sizing:border-box;border-radius:8px}
-input{border:1px solid #ccc}
+input,button,select{width:100%;padding:13px;margin:8px 0;box-sizing:border-box;border-radius:8px}
+input,select{border:1px solid #ccc;background:white}
 button{background:#087b48;color:white;border:0;font-size:16px}
-.item{background:#f1f4f7;padding:12px;margin:10px 0;border-radius:8px;overflow-wrap:anywhere}
-#message{color:#b00020;overflow-wrap:anywhere}
+.item{background:#f1f4f7;padding:12px;margin:12px 0;border-radius:8px;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
 #error{color:#b00020;white-space:pre-wrap;overflow-wrap:anywhere}
+.status{color:#087b48;font-weight:bold}
 </style>
 </head>
 <body>
@@ -33,7 +34,7 @@ button{background:#087b48;color:white;border:0;font-size:16px}
 <h3>📦 طلبات الزبائن</h3>
 <button id="refresh">تحديث الطلبات</button>
 <p id="error"></p>
-<div id="orders">اضغط تحديث الطلبات</div>
+<div id="orders">جاري التحميل...</div>
 <button id="logout">تسجيل الخروج</button>
 </div>
 </main>
@@ -48,7 +49,7 @@ onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
-getFirestore,collectionGroup,getDocs
+getFirestore,collectionGroup,getDocs,updateDoc
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -87,9 +88,18 @@ document.getElementById("password").value
 );
 message.textContent="تم تسجيل الدخول";
 }catch(error){
-message.textContent="خطأ: "+error.code+" - "+error.message;
+message.textContent="خطأ: "+error.message;
 }
 };
+
+async function changeField(ref,field,value,notice){
+try{
+await updateDoc(ref,{[field]:value});
+notice.textContent="تم حفظ التغيير ✅";
+}catch(error){
+notice.textContent="لم يتم الحفظ: "+error.message;
+}
+}
 
 async function loadOrders(){
 area.textContent="جاري تحميل الطلبات...";
@@ -104,21 +114,77 @@ area.textContent="لا توجد طلبات";
 return;
 }
 
-result.forEach(doc=>{
+result.forEach(orderDoc=>{
+const data=orderDoc.data();
 const item=document.createElement("div");
 item.className="item";
 
 const title=document.createElement("h3");
-title.textContent="📦 طلب جديد";
+title.textContent="📦 طلب زبون";
+item.appendChild(title);
 
 const path=document.createElement("p");
-path.textContent="مسار الطلب: "+doc.ref.path;
+path.textContent="رقم الطلب: "+orderDoc.id;
+item.appendChild(path);
 
 const details=document.createElement("pre");
-details.style.whiteSpace="pre-wrap";
-details.textContent=JSON.stringify(doc.data(),null,2);
+details.textContent=JSON.stringify(data,null,2);
+item.appendChild(details);
 
-item.append(title,path,details);
+const statusLabel=document.createElement("p");
+statusLabel.textContent="حالة الطلب";
+item.appendChild(statusLabel);
+
+const status=document.createElement("select");
+[
+"طلب جديد",
+"قيد التنفيذ",
+"تم التوصيل",
+"ملغي"
+].forEach(value=>{
+const option=document.createElement("option");
+option.value=value;
+option.textContent=value;
+status.appendChild(option);
+});
+status.value=[
+"طلب جديد","قيد التنفيذ","تم التوصيل","ملغي"
+].includes(data.status)?data.status:"طلب جديد";
+
+item.appendChild(status);
+
+const paymentLabel=document.createElement("p");
+paymentLabel.textContent="حالة الدفع";
+item.appendChild(paymentLabel);
+
+const payment=document.createElement("select");
+[
+{value:"غير مدفوع",text:"غير مدفوع"},
+{value:"مدفوع",text:"مدفوع"}
+].forEach(entry=>{
+const option=document.createElement("option");
+option.value=entry.value;
+option.textContent=entry.text;
+payment.appendChild(option);
+});
+payment.value=data.paymentStatus==="مدفوع"?"مدفوع":"غير مدفوع";
+
+item.appendChild(payment);
+
+const notice=document.createElement("p");
+notice.className="status";
+item.appendChild(notice);
+
+status.onchange=()=>{
+notice.textContent="جاري حفظ حالة الطلب...";
+changeField(orderDoc.ref,"status",status.value,notice);
+};
+
+payment.onchange=()=>{
+notice.textContent="جاري حفظ حالة الدفع...";
+changeField(orderDoc.ref,"paymentStatus",payment.value,notice);
+};
+
 area.appendChild(item);
 });
 
