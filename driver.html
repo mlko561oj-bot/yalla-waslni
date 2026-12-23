@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -43,7 +42,7 @@ getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
-getFirestore,doc,getDoc
+getFirestore,collection,query,where,getDocs
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig={
@@ -69,22 +68,25 @@ dashboard.hidden=false;
 result.textContent="جاري التحقق من موافقة الإدارة...";
 
 try{
-const ref=doc(db,"drivers",user.uid);
-const snap=await getDoc(ref);
+const q=query(
+collection(db,"drivers"),
+where("uid","==",user.uid)
+);
+const snap=await getDocs(q);
 
-if(!snap.exists()){
-result.textContent="لم يتم العثور على طلب تسجيل السائق.";
+if(snap.empty){
+result.textContent="لم يتم العثور على طلب تسجيل السائق. راجع الإدارة.";
 return;
 }
 
-const data=snap.data();
+const data=snap.docs[0].data();
 
 if(data.status==="مقبول"){
-result.textContent="✅ تمت الموافقة على حسابك.\nأهلاً بك في يلا وصلني.\nيمكنك الآن الدخول إلى حسابك.";
+result.textContent="✅ تمت الموافقة على حسابك.\nأهلاً بك في يلا وصلني.";
 }else if(data.status==="مرفوض"){
 result.textContent="❌ تم رفض طلب تسجيلك.\nيرجى مراجعة الإدارة.";
 }else{
-result.textContent="⏳ طلبك قيد المراجعة.\nانتظر موافقة الإدارة قبل بدء العمل.";
+result.textContent="⏳ طلبك قيد المراجعة.\nانتظر موافقة الإدارة.";
 }
 
 }catch(error){
@@ -103,7 +105,6 @@ dashboard.hidden=true;
 
 document.getElementById("loginBtn").onclick=async()=>{
 try{
-result.textContent="";
 await signInWithEmailAndPassword(
 auth,
 document.getElementById("email").value.trim(),
