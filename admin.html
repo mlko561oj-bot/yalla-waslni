@@ -5,62 +5,135 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>إدارة يلا وصلني</title>
+
 <style>
-body{font-family:Arial;background:#f1f4f7;padding:15px}
-main{max-width:550px;margin:auto;background:white;padding:20px;border-radius:15px}
-h2,h3{text-align:center;color:#087b48}
-input,button,select{width:100%;padding:13px;margin:8px 0;box-sizing:border-box;border-radius:8px}
-input,select{border:1px solid #ccc;background:white}
-button{background:#087b48;color:white;border:0;font-size:16px}
-.item{background:#f1f4f7;padding:12px;margin:12px 0;border-radius:8px;overflow-wrap:anywhere}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
-#error{color:#b00020;white-space:pre-wrap;overflow-wrap:anywhere}
+body{
+  font-family:Arial;
+  background:#f1f4f7;
+  padding:15px;
+}
+main{
+  max-width:600px;
+  margin:auto;
+  background:white;
+  padding:20px;
+  border-radius:15px;
+}
+h2,h3{
+  text-align:center;
+  color:#087b48;
+}
+input,button,select{
+  width:100%;
+  padding:13px;
+  margin:8px 0;
+  box-sizing:border-box;
+  border-radius:8px;
+}
+input,select{
+  border:1px solid #ccc;
+  background:white;
+}
+button{
+  background:#087b48;
+  color:white;
+  border:0;
+  font-size:16px;
+}
+button:disabled{opacity:.5}
+.reject{background:#b00020}
+.item{
+  background:#f1f4f7;
+  padding:12px;
+  margin:12px 0;
+  border-radius:8px;
+  overflow-wrap:anywhere;
+}
+pre{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:13px;
+}
+#error{color:#b00020;white-space:pre-wrap}
 .status{color:#087b48;font-weight:bold}
+.tabs{
+  display:flex;
+  gap:8px;
+}
+.tabs button{flex:1}
+.section{margin-top:15px}
 </style>
 </head>
+
 <body>
 <main>
+
 <h2>🚚 يلا وصلني</h2>
 <h3>لوحة تحكم الإدارة</h3>
 
 <div id="login">
-<input id="email" type="email" placeholder="البريد الإلكتروني">
-<input id="password" type="password" placeholder="كلمة المرور">
-<button id="loginBtn">دخول الإدارة</button>
-<p id="message"></p>
+  <input id="email" type="email" placeholder="البريد الإلكتروني">
+  <input id="password" type="password" placeholder="كلمة المرور">
+  <button id="loginBtn">دخول الإدارة</button>
+  <p id="message"></p>
 </div>
 
 <div id="panel" hidden>
-<h3>📦 طلبات الزبائن</h3>
-<button id="refresh">تحديث الطلبات</button>
-<p id="error"></p>
-<div id="orders">جاري التحميل...</div>
-<button id="logout">تسجيل الخروج</button>
+
+  <div class="tabs">
+    <button id="ordersTab">طلبات الزبائن</button>
+    <button id="driversTab">طلبات السائقين</button>
+  </div>
+
+  <div id="ordersSection" class="section">
+    <h3>📦 طلبات الزبائن</h3>
+    <button id="refreshOrders">تحديث الطلبات</button>
+    <div id="orders">جاري التحميل...</div>
+  </div>
+
+  <div id="driversSection" class="section" hidden>
+    <h3>🚗 طلبات تسجيل السائقين</h3>
+    <button id="refreshDrivers">تحديث السائقين</button>
+    <div id="drivers">جاري التحميل...</div>
+  </div>
+
+  <p id="error"></p>
+  <button id="logout">تسجيل الخروج</button>
 </div>
+
 </main>
 
 <script type="module">
+
 import {initializeApp}
 from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 
 import {
-getAuth,signInWithEmailAndPassword,
-onAuthStateChanged,signOut
+ getAuth,
+ signInWithEmailAndPassword,
+ onAuthStateChanged,
+ signOut
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
-getFirestore,collectionGroup,getDocs,updateDoc
+ getFirestore,
+ collection,
+ collectionGroup,
+ getDocs,
+ updateDoc
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
-apiKey:"AIzaSyDBhKVSC1RE8eKt2JtOKKe1Kmgo49eNLH0",
-authDomain:"yalla-waslni.firebaseapp.com",
-projectId:"yalla-waslni",
-storageBucket:"yalla-waslni.firebasestorage.app",
-messagingSenderId:"841473129185",
-appId:"1:841473129185:web:bfa6d8b1bd48bf24be95a0",
-measurementId:"G-RMZZ83ZXTT"
+ apiKey:"AIzaSyDBhKVSC1RE8eKt2JtOKKe1Kmgo49eNLH0",
+ authDomain:"yalla-waslni.firebaseapp.com",
+ projectId:"yalla-waslni",
+ storageBucket:"yalla-waslni.firebasestorage.app",
+ messagingSenderId:"841473129185",
+ appId:"1:841473129185:web:bfa6d8b1bd48bf24be95a0",
+ measurementId:"G-RMZZ83ZXTT"
 };
+
+const ADMIN_UID="IgWLz3s6sZewm5QfD6B5xIeOZCq2";
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
@@ -69,138 +142,249 @@ const db=getFirestore(app);
 const login=document.getElementById("login");
 const panel=document.getElementById("panel");
 const message=document.getElementById("message");
-const area=document.getElementById("orders");
 const errorBox=document.getElementById("error");
 
+const ordersArea=document.getElementById("orders");
+const driversArea=document.getElementById("drivers");
+
+const ordersSection=document.getElementById("ordersSection");
+const driversSection=document.getElementById("driversSection");
+
 onAuthStateChanged(auth,user=>{
-login.hidden=!!user;
-panel.hidden=!user;
-if(user) loadOrders();
+ login.hidden=!!user && user.uid===ADMIN_UID;
+ panel.hidden=!user || user.uid!==ADMIN_UID;
+
+ if(!user) return;
+
+ if(user.uid!==ADMIN_UID){
+   errorBox.textContent="هذا الحساب ليس حساب الإدارة.";
+   signOut(auth);
+   return;
+ }
+
+ loadOrders();
+ loadDrivers();
 });
 
 document.getElementById("loginBtn").onclick=async()=>{
-message.textContent="جاري الدخول...";
-try{
-await signInWithEmailAndPassword(
-auth,
-document.getElementById("email").value.trim(),
-document.getElementById("password").value
-);
-message.textContent="تم تسجيل الدخول";
-}catch(error){
-message.textContent="خطأ: "+error.message;
-}
+ message.textContent="جاري الدخول...";
+ try{
+   await signInWithEmailAndPassword(
+     auth,
+     document.getElementById("email").value.trim(),
+     document.getElementById("password").value
+   );
+   message.textContent="تم تسجيل الدخول";
+ }catch(error){
+   message.textContent="خطأ: "+error.message;
+ }
 };
 
-async function changeField(ref,field,value,notice){
-try{
-await updateDoc(ref,{[field]:value});
-notice.textContent="تم حفظ التغيير ✅";
-}catch(error){
-notice.textContent="لم يتم الحفظ: "+error.message;
+document.getElementById("ordersTab").onclick=()=>{
+ ordersSection.hidden=false;
+ driversSection.hidden=true;
+};
+
+document.getElementById("driversTab").onclick=()=>{
+ ordersSection.hidden=true;
+ driversSection.hidden=false;
+ loadDrivers();
+};
+
+async function saveField(ref,field,value,notice){
+ try{
+   await updateDoc(ref,{[field]:value});
+   notice.textContent="تم حفظ التغيير ✅";
+ }catch(error){
+   notice.textContent="لم يتم الحفظ: "+error.message;
+ }
 }
+
+function addText(parent,label,value){
+ const p=document.createElement("p");
+ p.textContent=label+": "+(value || "غير متوفر");
+ parent.appendChild(p);
 }
 
 async function loadOrders(){
-area.textContent="جاري تحميل الطلبات...";
-errorBox.textContent="";
+ ordersArea.textContent="جاري تحميل الطلبات...";
+ errorBox.textContent="";
 
-try{
-const result=await getDocs(collectionGroup(db,"orders"));
-area.innerHTML="";
+ try{
+   const result=await getDocs(collectionGroup(db,"orders"));
+   ordersArea.innerHTML="";
 
-if(result.empty){
-area.textContent="لا توجد طلبات";
-return;
+   if(result.empty){
+     ordersArea.textContent="لا توجد طلبات";
+     return;
+   }
+
+   result.forEach(orderDoc=>{
+     const data=orderDoc.data();
+     const item=document.createElement("div");
+     item.className="item";
+
+     const title=document.createElement("h3");
+     title.textContent="📦 طلب زبون";
+     item.appendChild(title);
+
+     addText(item,"رقم الطلب",orderDoc.id);
+
+     const details=document.createElement("pre");
+     details.textContent=JSON.stringify(data,null,2);
+     item.appendChild(details);
+
+     const statusLabel=document.createElement("p");
+     statusLabel.textContent="حالة الطلب";
+     item.appendChild(statusLabel);
+
+     const status=document.createElement("select");
+
+     ["طلب جديد","قيد التنفيذ","تم التوصيل","ملغي"]
+     .forEach(value=>{
+       const option=document.createElement("option");
+       option.value=value;
+       option.textContent=value;
+       status.appendChild(option);
+     });
+
+     status.value=[
+       "طلب جديد","قيد التنفيذ","تم التوصيل","ملغي"
+     ].includes(data.status)?data.status:"طلب جديد";
+
+     item.appendChild(status);
+
+     const paymentLabel=document.createElement("p");
+     paymentLabel.textContent="حالة الدفع";
+     item.appendChild(paymentLabel);
+
+     const payment=document.createElement("select");
+
+     ["غير مدفوع","مدفوع"].forEach(value=>{
+       const option=document.createElement("option");
+       option.value=value;
+       option.textContent=value;
+       payment.appendChild(option);
+     });
+
+     payment.value=data.paymentStatus==="مدفوع"
+       ?"مدفوع":"غير مدفوع";
+
+     item.appendChild(payment);
+
+     const notice=document.createElement("p");
+     notice.className="status";
+     item.appendChild(notice);
+
+     status.onchange=()=>{
+       notice.textContent="جاري حفظ حالة الطلب...";
+       saveField(orderDoc.ref,"status",status.value,notice);
+     };
+
+     payment.onchange=()=>{
+       notice.textContent="جاري حفظ حالة الدفع...";
+       saveField(orderDoc.ref,"paymentStatus",payment.value,notice);
+     };
+
+     ordersArea.appendChild(item);
+   });
+
+ }catch(error){
+   ordersArea.textContent="فشل تحميل الطلبات";
+   errorBox.textContent=error.message;
+ }
 }
 
-result.forEach(orderDoc=>{
-const data=orderDoc.data();
-const item=document.createElement("div");
-item.className="item";
+async function changeDriverStatus(driverDoc,newStatus,notice){
+ try{
+   await updateDoc(driverDoc.ref,{
+     status:newStatus
+   });
 
-const title=document.createElement("h3");
-title.textContent="📦 طلب زبون";
-item.appendChild(title);
+   notice.textContent="تم تحديث حالة السائق ✅";
+   loadDrivers();
 
-const path=document.createElement("p");
-path.textContent="رقم الطلب: "+orderDoc.id;
-item.appendChild(path);
-
-const details=document.createElement("pre");
-details.textContent=JSON.stringify(data,null,2);
-item.appendChild(details);
-
-const statusLabel=document.createElement("p");
-statusLabel.textContent="حالة الطلب";
-item.appendChild(statusLabel);
-
-const status=document.createElement("select");
-[
-"طلب جديد",
-"قيد التنفيذ",
-"تم التوصيل",
-"ملغي"
-].forEach(value=>{
-const option=document.createElement("option");
-option.value=value;
-option.textContent=value;
-status.appendChild(option);
-});
-status.value=[
-"طلب جديد","قيد التنفيذ","تم التوصيل","ملغي"
-].includes(data.status)?data.status:"طلب جديد";
-
-item.appendChild(status);
-
-const paymentLabel=document.createElement("p");
-paymentLabel.textContent="حالة الدفع";
-item.appendChild(paymentLabel);
-
-const payment=document.createElement("select");
-[
-{value:"غير مدفوع",text:"غير مدفوع"},
-{value:"مدفوع",text:"مدفوع"}
-].forEach(entry=>{
-const option=document.createElement("option");
-option.value=entry.value;
-option.textContent=entry.text;
-payment.appendChild(option);
-});
-payment.value=data.paymentStatus==="مدفوع"?"مدفوع":"غير مدفوع";
-
-item.appendChild(payment);
-
-const notice=document.createElement("p");
-notice.className="status";
-item.appendChild(notice);
-
-status.onchange=()=>{
-notice.textContent="جاري حفظ حالة الطلب...";
-changeField(orderDoc.ref,"status",status.value,notice);
-};
-
-payment.onchange=()=>{
-notice.textContent="جاري حفظ حالة الدفع...";
-changeField(orderDoc.ref,"paymentStatus",payment.value,notice);
-};
-
-area.appendChild(item);
-});
-
-}catch(error){
-area.textContent="فشل تحميل الطلبات";
-errorBox.textContent=
-"رمز الخطأ: "+error.code+
-"\nالتفاصيل: "+error.message;
-}
+ }catch(error){
+   notice.textContent="تعذر الحفظ: "+error.message;
+ }
 }
 
-document.getElementById("refresh").onclick=loadOrders;
+async function loadDrivers(){
+ driversArea.textContent="جاري تحميل السائقين...";
+ errorBox.textContent="";
+
+ try{
+   const result=await getDocs(collection(db,"drivers"));
+   driversArea.innerHTML="";
+
+   if(result.empty){
+     driversArea.textContent="لا توجد طلبات تسجيل سائقين";
+     return;
+   }
+
+   result.forEach(driverDoc=>{
+     const data=driverDoc.data();
+
+     const item=document.createElement("div");
+     item.className="item";
+
+     const title=document.createElement("h3");
+     title.textContent="🚗 طلب سائق";
+     item.appendChild(title);
+
+     addText(item,"الاسم الكامل",data.name);
+     addText(item,"رقم الهاتف",data.phone);
+     addText(item,"الجنسية",data.nationality);
+     addText(item,"المحافظة",data.governorate);
+     addText(item,"المنطقة",data.address);
+     addText(item,"البريد الإلكتروني",data.email);
+     addText(item,"حالة الطلب",data.status);
+
+     const notice=document.createElement("p");
+     notice.className="status";
+     item.appendChild(notice);
+
+     const approve=document.createElement("button");
+     approve.textContent="✅ قبول السائق";
+     approve.disabled=data.status==="مقبول";
+     approve.onclick=()=>{
+       approve.disabled=true;
+       changeDriverStatus(
+         driverDoc,"مقبول",notice
+       );
+     };
+
+     item.appendChild(approve);
+
+     const reject=document.createElement("button");
+     reject.textContent="❌ رفض الطلب";
+     reject.className="reject";
+     reject.disabled=data.status==="مرفوض";
+     reject.onclick=()=>{
+       reject.disabled=true;
+       changeDriverStatus(
+         driverDoc,"مرفوض",notice
+       );
+     };
+
+     item.appendChild(reject);
+
+     driversArea.appendChild(item);
+   });
+
+ }catch(error){
+   driversArea.textContent="فشل تحميل طلبات السائقين";
+   errorBox.textContent=error.message;
+ }
+}
+
+document.getElementById("refreshOrders").onclick=loadOrders;
+document.getElementById("refreshDrivers").onclick=loadDrivers;
 
 document.getElementById("logout").onclick=async()=>{
-await signOut(auth);
+ await signOut(auth);
 };
+
 </script>
 </body>
 </html>
