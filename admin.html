@@ -14,6 +14,7 @@ input{border:1px solid #ccc}
 button{background:#087b48;color:white;border:0;font-size:16px}
 .item{background:#f1f4f7;padding:12px;margin:10px 0;border-radius:8px;overflow-wrap:anywhere}
 #message{color:#b00020;overflow-wrap:anywhere}
+#error{color:#b00020;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -31,7 +32,8 @@ button{background:#087b48;color:white;border:0;font-size:16px}
 <div id="panel" hidden>
 <h3>📦 طلبات الزبائن</h3>
 <button id="refresh">تحديث الطلبات</button>
-<div id="orders">جاري تحميل الطلبات...</div>
+<p id="error"></p>
+<div id="orders">اضغط تحديث الطلبات</div>
 <button id="logout">تسجيل الخروج</button>
 </div>
 </main>
@@ -67,13 +69,12 @@ const login=document.getElementById("login");
 const panel=document.getElementById("panel");
 const message=document.getElementById("message");
 const area=document.getElementById("orders");
+const errorBox=document.getElementById("error");
 
 onAuthStateChanged(auth,user=>{
 login.hidden=!!user;
 panel.hidden=!user;
-if(user){
-loadOrders();
-}
+if(user) loadOrders();
 });
 
 document.getElementById("loginBtn").onclick=async()=>{
@@ -86,12 +87,13 @@ document.getElementById("password").value
 );
 message.textContent="تم تسجيل الدخول";
 }catch(error){
-message.textContent="خطأ في الدخول: "+error.code+" - "+error.message;
+message.textContent="خطأ: "+error.code+" - "+error.message;
 }
 };
 
 async function loadOrders(){
 area.textContent="جاري تحميل الطلبات...";
+errorBox.textContent="";
 
 try{
 const result=await getDocs(collectionGroup(db,"orders"));
@@ -121,9 +123,10 @@ area.appendChild(item);
 });
 
 }catch(error){
-area.textContent=
+area.textContent="فشل تحميل الطلبات";
+errorBox.textContent=
 "رمز الخطأ: "+error.code+
-"\nتفاصيل الخطأ: "+error.message;
+"\nالتفاصيل: "+error.message;
 }
 }
 
