@@ -5,70 +5,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>يلا وصلني</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-body {
-  font-family: Arial;
-  background: #f1f4f7;
-  padding: 15px;
-}
-main {
-  max-width: 480px;
-  margin: auto;
-  background: white;
-  padding: 20px;
-  border-radius: 15px;
-}
-h1 {
-  text-align: center;
-  color: #e87916;
-}
-button,input,textarea {
-  font-size: 17px;
-  border-radius: 10px;
-}
-.services {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.service {
-  padding: 16px;
-  background: white;
-  border: 2px solid #ddd;
-}
-.active {
-  border-color: #e87916;
-  background: #fff0dc;
-}
-input,textarea {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 13px;
-  margin: 8px 0;
-  border: 1px solid #ccc;
-}
-.submit {
-  width: 100%;
-  padding: 16px;
-  background: #e87916;
-  color: white;
-  border: 0;
-  margin-top: 12px;
-}
-#result {
-  display: none;
-  padding: 15px;
-  background: #e5f7e8;
-  margin-top: 15px;
-  border-radius: 10px;
-}
+*{box-sizing:border-box}
+body{font-family:Arial;background:#f1f4f7;padding:12px;margin:0}
+main{max-width:520px;margin:auto;background:white;padding:18px;border-radius:15px}
+h1{text-align:center;color:#e87916}
+h3{margin-top:22px}
+p{line-height:1.7}
+.services{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,input,textarea,select{font-size:16px;border-radius:10px}
+.service{padding:15px 7px;background:white;border:2px solid #ddd}
+.active{border-color:#e87916;background:#fff0dc}
+input,textarea,select{width:100%;padding:13px;margin:7px 0;border:1px solid #ccc;background:white}
+textarea{min-height:85px}
+.map{width:100%;height:240px;border-radius:12px;margin:8px 0 15px;border:1px solid #ddd;z-index:1}
+.hint{font-size:13px;color:#666}
+.submit{width:100%;padding:16px;background:#e87916;color:white;border:0;margin-top:15px;font-weight:bold}
+.submit:disabled{opacity:.6}
+#result{display:none;padding:15px;background:#e5f7e8;margin-top:15px;border-radius:10px;line-height:1.8}
+#fareBox{background:#fff3e4;padding:14px;border-radius:10px;margin-top:12px;line-height:1.8}
 </style>
 </head>
 <body>
 <main>
 <h1>🚚 يلا وصلني</h1>
-<p>خدمات التوصيل والنقل في بابل والمسيب</p>
+<p style="text-align:center">خدمات التوصيل والنقل في جميع محافظات العراق 🇮🇶</p>
 <p>أهلاً وسهلاً بيك ❤️</p>
+
 <h3>اختار الخدمة</h3>
 <div class="services">
 <button type="button" class="service" data-service="توصيل الطعام">🍔 توصيل الطعام</button>
@@ -76,89 +40,261 @@ input,textarea {
 <button type="button" class="service" data-service="طلب سيارة">🚗 طلب سيارة</button>
 <button type="button" class="service" data-service="نقل البضائع">📦 نقل البضائع</button>
 </div>
+
 <h3>بيانات الزبون</h3>
 <input id="name" placeholder="الاسم الكامل">
 <input id="phone" placeholder="رقم الهاتف" type="tel">
-<input id="address" placeholder="عنوانك">
-<input id="destination" placeholder="مكان التوصيل">
-<textarea id="details" placeholder="تفاصيل الطلب"></textarea>
+
+<h3>📍 مكان استلام الطلب</h3>
+<select id="fromGov"><option value="">اختار المحافظة</option></select>
+<input id="fromDistrict" placeholder="القضاء">
+<input id="fromArea" placeholder="المنطقة أو الحي">
+<p class="hint">حدد مكان الاستلام بالضغط على الخريطة:</p>
+<div id="fromMap" class="map"></div>
+<p class="hint" id="fromStatus">لم يتم تحديد الموقع بعد.</p>
+
+<h3>📍 مكان التوصيل</h3>
+<select id="toGov"><option value="">اختار محافظة التوصيل</option></select>
+<input id="toDistrict" placeholder="قضاء التوصيل">
+<input id="toArea" placeholder="منطقة أو حي التوصيل">
+<p class="hint">حدد مكان التوصيل بالضغط على الخريطة:</p>
+<div id="toMap" class="map"></div>
+<p class="hint" id="toStatus">لم يتم تحديد الموقع بعد.</p>
+
+<h3>تفاصيل الطلب</h3>
+<textarea id="details" placeholder="اكتب تفاصيل الطلب هنا"></textarea>
+
+<h3>طريقة الدفع</h3>
+<select id="payment">
+<option value="">اختار طريقة الدفع</option>
+<option value="كاش عند الاستلام">💵 كاش عند الاستلام</option>
+<option value="زين كاش - يحتاج تفعيل">زين كاش</option>
+<option value="ماستركارد - يحتاج تفعيل">ماستركارد</option>
+</select>
+<p class="hint">الدفع الإلكتروني يحتاج ربط بوابة دفع معتمدة قبل تشغيله. لا تدخل بيانات بطاقتك هنا.</p>
+
+<div id="fareBox">
+<strong>حساب الأجرة</strong>
+<div id="fare">حدد موقعي الاستلام والتوصيل لحساب المسافة والأجرة.</div>
+</div>
+
 <button type="button" class="submit" id="sendBtn">إرسال الطلب</button>
 <div id="result"></div>
 </main>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-import {
- getFirestore,
- collection,
- addDoc,
- serverTimestamp
-} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-const firebaseConfig = {
- apiKey: "AIzaSyDBhKVSC1RE8eKt2JtOKKe1Kmgo49eNLH0",
- authDomain: "yalla-waslni.firebaseapp.com",
- projectId: "yalla-waslni",
- storageBucket: "yalla-waslni.firebasestorage.app",
- messagingSenderId: "841473129185",
- appId: "1:841473129185:web:bfa6d8b1bd48bf24be95a0"
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import {getFirestore,collection,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyDBhKVSC1RE8eKt2JtOKKe1Kmgo49eNLH0",
+authDomain:"yalla-waslni.firebaseapp.com",
+projectId:"yalla-waslni",
+storageBucket:"yalla-waslni.firebasestorage.app",
+messagingSenderId:"841473129185",
+appId:"1:841473129185:web:bfa6d8b1bd48bf24be95a0"
 };
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
 
-let service = "";
-const buttons = document.querySelectorAll(".service");
+const governorates=[
+"بغداد","نينوى","البصرة","أربيل","النجف","كربلاء",
+"السليمانية","دهوك","الأنبار","ديالى","كركوك","واسط",
+"بابل","القادسية","ذي قار","ميسان","المثنى","صلاح الدين"
+];
 
-buttons.forEach(button => {
- button.addEventListener("click", () => {
-  service = button.dataset.service;
-  buttons.forEach(b => b.classList.remove("active"));
-  button.classList.add("active");
- });
+["fromGov","toGov"].forEach(id=>{
+const select=document.getElementById(id);
+governorates.forEach(g=>{
+select.add(new Option(g,g));
+});
 });
 
-document.getElementById("sendBtn").addEventListener("click", async () => {
- const name = document.getElementById("name").value.trim();
- const phone = document.getElementById("phone").value.trim();
- const address = document.getElementById("address").value.trim();
- const destination = document.getElementById("destination").value.trim();
- const details = document.getElementById("details").value.trim();
- const result = document.getElementById("result");
- const sendBtn = document.getElementById("sendBtn");
+const centers={
+"بغداد":[33.3152,44.3661],
+"نينوى":[36.34,43.13],
+"البصرة":[30.5085,47.7804],
+"أربيل":[36.19,44.009],
+"النجف":[32.0005,44.3354],
+"كربلاء":[32.616,44.024],
+"السليمانية":[35.561,45.437],
+"دهوك":[36.867,42.95],
+"الأنبار":[33.42,43.3],
+"ديالى":[33.75,44.63],
+"كركوك":[35.47,44.39],
+"واسط":[32.5,45.82],
+"بابل":[32.47,44.43],
+"القادسية":[31.99,44.92],
+"ذي قار":[31.05,46.26],
+"ميسان":[31.84,47.14],
+"المثنى":[31.32,45.28],
+"صلاح الدين":[34.2,43.68]
+};
 
- if (!service) {
-  alert("اختار الخدمة أولاً");
-  return;
- }
- if (!name || !phone || !address) {
-  alert("اكتب الاسم ورقم الهاتف والعنوان");
-  return;
- }
+let service="";
+let fromPoint=null;
+let toPoint=null;
+let distanceKm=null;
+let fareAmount=null;
+let requestNumber=0;
 
- sendBtn.disabled = true;
- sendBtn.textContent = "جاري إرسال الطلب...";
+document.querySelectorAll(".service").forEach(button=>{
+button.addEventListener("click",()=>{
+service=button.dataset.service;
+document.querySelectorAll(".service").forEach(b=>b.classList.remove("active"));
+button.classList.add("active");
+updateFare();
+});
+});
 
- try {
-  await addDoc(collection(db, "orders"), {
-   name,
-   phone,
-   address,
-   destination,
-   details,
-   service,
-   createdAt: serverTimestamp()
-  });
-  result.style.display = "block";
-  result.textContent = "✅ تم إرسال طلبك بنجاح يا " + name + " ❤️";
-  sendBtn.textContent = "تم إرسال الطلب";
- } catch (error) {
-  console.error(error);
-  result.style.display = "block";
-  result.textContent = "❌ لم يتم إرسال الطلب. تأكد من الإنترنت وقواعد Firebase.";
-  sendBtn.disabled = false;
-  sendBtn.textContent = "إعادة إرسال الطلب";
- }
+function createMap(id,statusId,type){
+const map=L.map(id).setView([33.2,43.7],6);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+attribution:"&copy; OpenStreetMap contributors"
+}).addTo(map);
+
+let marker=null;
+map.on("click",event=>{
+const point={lat:event.latlng.lat,lng:event.latlng.lng};
+if(marker)marker.setLatLng(event.latlng);
+else marker=L.marker(event.latlng).addTo(map);
+
+document.getElementById(statusId).textContent="تم تحديد الموقع بنجاح ✅";
+if(type==="from")fromPoint=point;
+else toPoint=point;
+calculateRoute();
+});
+return map;
+}
+
+const fromMap=createMap("fromMap","fromStatus","from");
+const toMap=createMap("toMap","toStatus","to");
+
+document.getElementById("fromGov").addEventListener("change",e=>{
+if(centers[e.target.value])fromMap.setView(centers[e.target.value],11);
+});
+document.getElementById("toGov").addEventListener("change",e=>{
+if(centers[e.target.value])toMap.setView(centers[e.target.value],11);
+});
+
+async function calculateRoute(){
+const thisRequest=++requestNumber;
+distanceKm=null;
+fareAmount=null;
+
+if(!fromPoint||!toPoint){
+updateFare();
+return;
+}
+
+document.getElementById("fare").textContent="جاري حساب المسافة...";
+try{
+const url="https://router.project-osrm.org/route/v1/driving/"+
+fromPoint.lng+","+fromPoint.lat+";"+
+toPoint.lng+","+toPoint.lat+"?overview=false";
+
+const response=await fetch(url);
+if(!response.ok)throw new Error("تعذر حساب الطريق");
+const data=await response.json();
+if(thisRequest!==requestNumber)return;
+if(!data.routes||!data.routes.length)throw new Error("لا يوجد طريق");
+
+distanceKm=data.routes[0].distance/1000;
+
+if(service==="توصيل الطعام"||service==="توصيل الأغراض"){
+fareAmount=3000+Math.ceil(Math.max(0,distanceKm-2))*500;
+}
+updateFare();
+}catch(error){
+if(thisRequest!==requestNumber)return;
+document.getElementById("fare").textContent="تعذر حساب المسافة حالياً. حاول مرة ثانية.";
+}
+}
+
+function updateFare(){
+const fare=document.getElementById("fare");
+if(!service){
+fare.textContent="اختار الخدمة أولاً.";
+return;
+}
+if(!fromPoint||!toPoint){
+fare.textContent="حدد موقعي الاستلام والتوصيل على الخريطة.";
+return;
+}
+if(distanceKm===null){
+fare.textContent="جاري حساب المسافة...";
+return;
+}
+if(service==="توصيل الطعام"||service==="توصيل الأغراض"){
+if(fareAmount===null)return;
+fare.textContent="المسافة: "+distanceKm.toFixed(2)+" كم | الأجرة: "+fareAmount.toLocaleString("en-US")+" دينار عراقي";
+}else{
+fare.textContent="المسافة: "+distanceKm.toFixed(2)+" كم | الأجرة تحدد لاحقاً من الإدارة.";
+}
+}
+
+document.getElementById("sendBtn").addEventListener("click",async()=>{
+const name=document.getElementById("name").value.trim();
+const phone=document.getElementById("phone").value.trim();
+const fromGov=document.getElementById("fromGov").value;
+const fromDistrict=document.getElementById("fromDistrict").value.trim();
+const fromArea=document.getElementById("fromArea").value.trim();
+const toGov=document.getElementById("toGov").value;
+const toDistrict=document.getElementById("toDistrict").value.trim();
+const toArea=document.getElementById("toArea").value.trim();
+const details=document.getElementById("details").value.trim();
+const payment=document.getElementById("payment").value;
+
+const result=document.getElementById("result");
+const sendBtn=document.getElementById("sendBtn");
+
+if(!service)return alert("اختار الخدمة أولاً");
+if(!name||!phone)return alert("اكتب الاسم ورقم الهاتف");
+if(!fromGov||!fromDistrict||!fromArea)return alert("كمل عنوان الاستلام");
+if(!toGov||!toDistrict||!toArea)return alert("كمل عنوان التوصيل");
+if(!fromPoint||!toPoint)return alert("حدد موقعي الاستلام والتوصيل على الخريطة");
+if(distanceKm===null)return alert("انتظر حساب المسافة");
+if(!payment)return alert("اختار طريقة الدفع");
+if((service==="توصيل الطعام"||service==="توصيل الأغراض")&&fareAmount===null)return alert("تعذر حساب الأجرة");
+
+sendBtn.disabled=true;
+sendBtn.textContent="جاري إرسال الطلب...";
+
+try{
+await addDoc(collection(db,"orders"),{
+name:name,
+phone:phone,
+service:service,
+fromGovernorate:fromGov,
+fromDistrict:fromDistrict,
+fromArea:fromArea,
+toGovernorate:toGov,
+toDistrict:toDistrict,
+toArea:toArea,
+fromLocation:fromPoint,
+toLocation:toPoint,
+distanceKm:distanceKm,
+fare:fareAmount,
+payment:payment,
+details:details,
+status:"طلب جديد",
+createdAt:serverTimestamp()
+});
+
+result.style.display="block";
+result.textContent="✅ تم إرسال طلبك بنجاح يا "+name+" ❤️ رقم هاتفك: "+phone;
+sendBtn.textContent="تم إرسال الطلب";
+
+}catch(error){
+console.error(error);
+result.style.display="block";
+result.textContent="❌ لم يتم إرسال الطلب. تأكد من الإنترنت وقواعد Firebase.";
+sendBtn.disabled=false;
+sendBtn.textContent="إعادة إرسال الطلب";
+}
 });
 </script>
 </body>
